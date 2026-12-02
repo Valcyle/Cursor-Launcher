@@ -227,7 +227,7 @@ A mod package is distributed as a custom ZIP container renamed with the `.cursor
   "api_version": "0.1.0",
   "entrypoint": "optimizer.dll",
   "dependencies": {
-    "com.cursorproject.api_core": ">=0.1.0",
+    "net.mcsmash.cursor.api_core": ">=0.1.0",
     "com.example.custom_gui_lib": "^1.0.0"
   }
 }
