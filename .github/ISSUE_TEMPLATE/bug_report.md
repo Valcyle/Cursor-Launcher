@@ -1,13 +1,13 @@
 ---
 name: "🐞 Bug Report"
-about: Report a bug to help us improve Rune Launcher
+about: Report a bug to help us improve Cursor Launcher
 title: "[Bug]"
 labels: bug
 assignees: ''
 
 ---
 
-- [ ] Make sure your issue is not a duplicate of an existing [issue](https://github.com/Valcyle/Rune-Launcher/issues).
+- [ ] Make sure your issue is not a duplicate of an existing [issue](https://github.com/Valcyle/Cursor-Launcher/issues).
 
 ## 🛑 Describe the Bug
 A clear and concise description of what the bug is.
@@ -22,7 +22,7 @@ Steps to reproduce the behavior:
 A clear description of what you expected to happen.
 
 ## 💻 Environment Information
-- **Rune Launcher Version:** (e.g., v1.0.0-beta.1)
+- **Cursor Launcher Version:** (e.g., v1.0.0-beta.1)
 - **Minecraft Version:** (e.g., 1.21.4)
 - **OS:** (e.g., Windows 11)
 

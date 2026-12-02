@@ -7,7 +7,7 @@
 #include <fstream>
 #include <iostream>
 
-namespace rune {
+namespace cursor {
 
 ModImporter::ModImporter(ProfileManager profileManager)
     : m_profileManager(std::move(profileManager)) {}
@@ -34,7 +34,7 @@ bool ModImporter::importFile(const std::filesystem::path& filePath, const std::s
         std::filesystem::copy_file(filePath, destPath, std::filesystem::copy_options::overwrite_existing);
         return true;
     } 
-    else if (ext == ".runemod") {
+    else if (ext == ".cursormod") {
         // Define paths:
         std::filesystem::path modsPath = profilePath / "mods";
         std::filesystem::path tmpPath = modsPath / ".tmp_extract";
@@ -46,7 +46,7 @@ bool ModImporter::importFile(const std::filesystem::path& filePath, const std::s
         std::filesystem::remove_all(tmpPath);
         std::filesystem::remove(tempZipPath);
         
-        // Copy the .runemod file to the temporary .zip path
+        // Copy the .cursormod file to the temporary .zip path
         try {
             std::filesystem::copy_file(filePath, tempZipPath);
         } catch (const std::filesystem::filesystem_error& e) {
@@ -55,7 +55,7 @@ bool ModImporter::importFile(const std::filesystem::path& filePath, const std::s
         }
         
         // Extract the ZIP using the temporary ZIP file
-        bool extractSuccess = rune::extractZip(tempZipPath, tmpPath);
+        bool extractSuccess = cursor::extractZip(tempZipPath, tmpPath);
         
         // Always remove the temporary ZIP file right after extraction
         std::filesystem::remove(tempZipPath);
@@ -116,4 +116,4 @@ bool ModImporter::importFile(const std::filesystem::path& filePath, const std::s
     return false;
 }
 
-} // namespace rune
+} // namespace cursor

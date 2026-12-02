@@ -8,10 +8,10 @@
 #include <vector>
 #include <nlohmann/json.hpp>
 
-namespace rune {
+namespace cursor {
 
 /**
- * @brief Manages game profiles and directory structures for RuneLauncher.
+ * @brief Manages game profiles and directory structures for CursorLauncher.
  */
 class ProfileManager {
 public:
@@ -76,4 +76,4 @@ private:
     std::filesystem::path m_profilesPath;
 };
 
-} // namespace rune
+} // namespace cursor

@@ -1,6 +1,6 @@
 # Trademarks and branding
 
-The names **Rune**, **Rune Launcher**, **Rune Mod Loader**, and the associated
+The names **Cursor**, **Cursor Launcher**, **Cursor Mod Loader**, and the associated
 logos are project branding controlled by Valcyle. The MIT license grants
 copyright permissions only; it does not grant trademark rights.
 
@@ -11,7 +11,7 @@ Forks and derivative distributions:
 
 - Must use a different product name and branding.
 - Must not imply endorsement by or affiliation with Valcyle.
-- May state factually that the work is based on Rune Launcher or Rune Mod Loader.
+- May state factually that the work is based on Cursor Launcher or Cursor Mod Loader.
 - Must replace the official logo/artwork or obtain written permission.
 - Must not use the official logos without written permission.
 

@@ -5,7 +5,7 @@
 #include <fstream>
 #include <iostream>
 
-namespace rune {
+namespace cursor {
 
 ProfileManager::ProfileManager(std::filesystem::path rootPath)
     : m_rootPath(std::move(rootPath)), m_profilesPath(m_rootPath / "profiles") {}
@@ -145,4 +145,4 @@ bool ProfileManager::deleteMod(const std::string& profileName, const std::string
     }
 }
 
-} // namespace rune
+} // namespace cursor

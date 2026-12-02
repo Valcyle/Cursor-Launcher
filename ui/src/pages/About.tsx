@@ -17,10 +17,10 @@ export default function About({ colors }: AboutProps) {
     if (window.chrome?.webview) {
       window.chrome.webview.postMessage({
         action: 'openUrl',
-        data: { url: 'https://github.com/Valcyle/Rune-Launcher' }
+        data: { url: 'https://github.com/Valcyle/Cursor-Launcher' }
       });
     } else {
-      window.open('https://github.com/Valcyle/Rune-Launcher', '_blank');
+      window.open('https://github.com/Valcyle/Cursor-Launcher', '_blank');
     }
   };
 
@@ -36,7 +36,7 @@ export default function About({ colors }: AboutProps) {
   };
 
   const handleOpenLicense = () => {
-    const url = 'https://github.com/Valcyle/Rune-Launcher/blob/master/LICENSE';
+    const url = 'https://github.com/Valcyle/Cursor-Launcher/blob/master/LICENSE';
     if (window.chrome?.webview) {
       window.chrome.webview.postMessage({
         action: 'openUrl',
@@ -118,7 +118,7 @@ export default function About({ colors }: AboutProps) {
             </div>
 
             <p style={{ fontSize: '13px', color: colors.textMuted, lineHeight: 1.5, margin: '8px 0' }}>
-              Rune Launcher is an open-source tool designed to ease Minecraft: Bedrock Edition mod management by automating DLL injection processes and isolating individual profile structures.
+              Cursor Launcher is an open-source tool designed to ease Minecraft: Bedrock Edition mod management by automating DLL injection processes and isolating individual profile structures.
             </p>
 
             <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
@@ -165,9 +165,9 @@ export default function About({ colors }: AboutProps) {
                 Logo artwork Copyright (c) 2026 d3cafe
               </div>
               <p style={{ fontSize: '13px', color: colors.textMuted, lineHeight: 1.5, margin: 0 }}>
-                Rune Launcher code is open source under the MIT License. Logo and
+                Cursor Launcher code is open source under the MIT License. Logo and
                 artwork are covered separately. Third-party notices are included
-                with the distribution. Rune Launcher is not affiliated with Mojang
+                with the distribution. Cursor Launcher is not affiliated with Mojang
                 Studios or Microsoft.
               </p>
               <Button

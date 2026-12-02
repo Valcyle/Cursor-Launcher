@@ -5,7 +5,7 @@
 
 #include <filesystem>
 
-namespace rune {
+namespace cursor {
 
 /**
  * @brief Extracts a ZIP archive to the specified destination directory.
@@ -16,4 +16,4 @@ namespace rune {
  */
 bool extractZip(const std::filesystem::path& zipPath, const std::filesystem::path& destPath);
 
-} // namespace rune
+} // namespace cursor

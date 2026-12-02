@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace rune {
+namespace cursor {
 
 /**
  * @brief Represents a semantic version (SemVer) with major, minor, and patch components.
@@ -65,4 +65,4 @@ private:
     ProfileManager m_profileManager;
 };
 
-} // namespace rune
+} // namespace cursor

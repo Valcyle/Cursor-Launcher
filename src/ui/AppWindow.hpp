@@ -13,7 +13,7 @@
 #include <windows.h>
 #include <wrl.h>
 
-namespace rune {
+namespace cursor {
 
 /**
  * @brief Manages the Win32 application window and WebView2 control life cycle.
@@ -25,7 +25,7 @@ public:
   ~AppWindow();
 
   // Launcher Version Definition
-  static inline const std::string RUNE_LAUNCHER_VERSION = "1.0.0-rc.1";
+  static inline const std::string CURSOR_LAUNCHER_VERSION = "1.0.0-rc.1";
 
   /**
    * @brief Creates the Win32 window and initializes WebView2.
@@ -89,4 +89,4 @@ private:
   std::string m_activeProfile = "Default";
 };
 
-} // namespace rune
+} // namespace cursor

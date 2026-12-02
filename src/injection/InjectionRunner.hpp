@@ -6,7 +6,7 @@
 #include "injection/DependencyResolver.hpp"
 #include <string>
 
-namespace rune {
+namespace cursor {
 
 /**
  * @brief Coordinates and executes sequential DLL injections for active profiles.
@@ -37,4 +37,4 @@ private:
     DependencyResolver m_resolver;
 };
 
-} // namespace rune
+} // namespace cursor

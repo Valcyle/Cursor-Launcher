@@ -7,7 +7,7 @@
 #include <aclapi.h>
 #include <sddl.h>
 
-namespace rune {
+namespace cursor {
 
 /**
  * @brief Grants read/execute access permissions to the sandboxed AppContainer package SID (S-1-15-2-1)
@@ -185,4 +185,4 @@ bool injectDll(DWORD processId, const std::filesystem::path& dllPath) {
     return success;
 }
 
-} // namespace rune
+} // namespace cursor
