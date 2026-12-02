@@ -42,7 +42,7 @@ Private loader build (`build.ps1 -WithLoader`):
 
 If CursorCore injection fails in the private loader build, the launcher falls back
 to direct external/mod injection. The public launcher never writes
-`session.json` and does not provide the Cursor mod API lifecycle.
+`session.json` and does not provide the Cursor Mod Loader API lifecycle.
 
 ## session.json
 
@@ -69,7 +69,7 @@ The file is runtime state and must stay gitignored.
 Public launcher:
 
 - Injects `external/*.dll` and mod entrypoints directly.
-- Does not inject CursorCore and does not call the Cursor mod API.
+- Does not inject CursorCore and does not call the Cursor Mod Loader API.
 - `.cursormod` packages still import, but their entrypoint DLLs are loaded by the
   launcher, not by CursorCore.
 

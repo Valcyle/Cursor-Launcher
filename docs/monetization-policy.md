@@ -3,13 +3,13 @@
 Status: active  
 Last updated: 2026-11-25
 
-This policy covers official Cursor Launcher and CursorModLoader / CursorCore
+This policy covers official Cursor Launcher and Cursor Mod Loader / CursorCore
 distributions. Third-party mods are independent works and are not covered by
 this policy.
 
 ## Commitment
 
-Cursor Launcher and CursorModLoader are free, non-commercial projects.
+Cursor Launcher and Cursor Mod Loader are free, non-commercial projects.
 
 - No paid versions, paid tiers, or paid licenses.
 - No paid early access, paid beta, or donor-only builds.
@@ -34,13 +34,13 @@ Suggested wording:
 
 ```text
 Donations are voluntary and do not purchase any product, license, feature, or
-priority access. Cursor Launcher and CursorModLoader are free, unofficial projects.
+priority access. Cursor Launcher and Cursor Mod Loader are free, unofficial projects.
 ```
 
 ## Distribution
 
 - Public launcher releases are launcher-only and do not bundle CursorCore.
-- CursorModLoader / CursorCore remains a private beta unless explicitly announced.
+- Cursor Mod Loader / CursorCore remains a private beta unless explicitly announced.
 - No distribution through Microsoft Store, Xbox, Realms, or console platforms
   without explicit permission.
 - No modified game files, game assets, or proprietary binaries are distributed.

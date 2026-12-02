@@ -1,6 +1,6 @@
 # Trademarks and branding
 
-The names **Cursor**, **Cursor Launcher**, **Cursor Mod Loader**, and the associated
+The names **Cursor-project**, **Cursor Client**, **Cursor Launcher**, **Cursor Mod Loader**, and the associated
 logos are project branding controlled by Valcyle. The MIT license grants
 copyright permissions only; it does not grant trademark rights.
 

@@ -50,7 +50,7 @@ For the private loader build, place `CursorCore.dll` in the repository root and 
 .\build.ps1 -WithLoader
 ```
 
-The private loader build embeds CursorCore and enables the Cursor mod API lifecycle. Do not publish that build unless the loader distribution is approved.
+The private loader build embeds CursorCore and enables the Cursor Mod Loader API lifecycle. Do not publish that build unless the loader distribution is approved.
 
 ### Manual Build Step-by-Step
 If you prefer to run the steps manually, follow these instructions:
@@ -227,7 +227,7 @@ A mod package is distributed as a custom ZIP container renamed with the `.cursor
   "api_version": "0.1.0",
   "entrypoint": "optimizer.dll",
   "dependencies": {
-    "com.cursor.api_core": ">=0.1.0",
+    "com.cursorproject.api_core": ">=0.1.0",
     "com.example.custom_gui_lib": "^1.0.0"
   }
 }
@@ -280,7 +280,7 @@ Logo and artwork are Copyright (c) 2026 d3cafe and are covered separately by
 [LICENSE-ARTWORK](./LICENSE-ARTWORK), not the MIT License.
 
 Third-party components and their licenses are listed in
-[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md). The Cursor name and logo are
+[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md). The Cursor Launcher name and logo are
 covered by [TRADEMARKS.md](./TRADEMARKS.md); the MIT license does not grant
 trademark rights.
 
