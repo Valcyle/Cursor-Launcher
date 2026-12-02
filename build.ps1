@@ -36,7 +36,7 @@ if (-not (Test-Path (Join-Path $root "build_cmake"))) {
 
 if (-not (Test-Path (Join-Path $root "build_cmake/webview2_sdk/build/native/x64/WebView2Loader.dll"))) {
     Write-Host "Configuring CMake first to resolve dependencies..."
-    cmake -B build_cmake -G "Visual Studio 18 2026" -A x64 "-DCURSOR_WITH_LOADER=$loaderFlag"
+    cmake -B build_cmake -G "Visual Studio 17 2022" -A x64 "-DCURSOR_WITH_LOADER=$loaderFlag"
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Initial CMake Config Failed" -ForegroundColor Red
         exit $LASTEXITCODE
@@ -118,7 +118,7 @@ $stream.Close()
 
 # 4. Standard Build
 Write-Host "Configuring and building project with CMake..."
-cmake -B build_cmake -G "Visual Studio 18 2026" -A x64 "-DCURSOR_WITH_LOADER=$loaderFlag"
+cmake -B build_cmake -G "Visual Studio 17 2022" -A x64 "-DCURSOR_WITH_LOADER=$loaderFlag"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "CMake Configuration Failed" -ForegroundColor Red
     exit $LASTEXITCODE
