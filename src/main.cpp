@@ -22,7 +22,7 @@ bool createDesktopShortcut(const std::filesystem::path& targetExePath) {
     HRESULT hr = CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&shellLink));
     if (SUCCEEDED(hr)) {
         shellLink->SetPath(targetExePath.wstring().c_str());
-        shellLink->SetDescription(L"Rune Launcher Shortcut");
+        shellLink->SetDescription(L"Cursor Launcher Shortcut");
         shellLink->SetWorkingDirectory(targetExePath.parent_path().wstring().c_str());
         
         Microsoft::WRL::ComPtr<IPersistFile> persistFile;
@@ -30,7 +30,7 @@ bool createDesktopShortcut(const std::filesystem::path& targetExePath) {
         if (SUCCEEDED(hr)) {
             wchar_t desktopPath[MAX_PATH];
             if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_DESKTOP, nullptr, 0, desktopPath))) {
-                std::filesystem::path linkPath = std::filesystem::path(desktopPath) / L"Rune Launcher.lnk";
+                std::filesystem::path linkPath = std::filesystem::path(desktopPath) / L"Cursor Launcher.lnk";
                 hr = persistFile->Save(linkPath.wstring().c_str(), TRUE);
                 return SUCCEEDED(hr);
             }
@@ -59,7 +59,7 @@ int main(int argc, char* argv[]) {
         std::filesystem::path appDataRoot = "";
         wchar_t localAppData[MAX_PATH];
         if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, localAppData))) {
-            appDataRoot = std::filesystem::path(localAppData) / "Rune";
+            appDataRoot = std::filesystem::path(localAppData) / "mcsmash-network" / "Cursor";
         }
 
         // Detect Dev Mode safely without entering recursive root parent loops
@@ -96,7 +96,7 @@ int main(int argc, char* argv[]) {
             // In Dev Mode, ensure WebView2Loader.dll is present next to the exe
             std::filesystem::path dllPath = launcherFolder / "WebView2Loader.dll";
             if (!std::filesystem::exists(dllPath)) {
-                extractFile(dllPath, rune::EMBEDDED_LOADER_DLL, rune::EMBEDDED_LOADER_DLL_SIZE);
+                extractFile(dllPath, cursor::EMBEDDED_LOADER_DLL, cursor::EMBEDDED_LOADER_DLL_SIZE);
             }
         } else {
             rootPath = appDataRoot;
@@ -117,8 +117,8 @@ int main(int argc, char* argv[]) {
                 // Self-installation prompt for production users (English for global distribution)
                 int result = MessageBoxW(
                     nullptr,
-                    L"Would you like to install Rune Launcher to your system?\n(This will extract launcher assets to AppData/Local/Rune and create a desktop shortcut)",
-                    L"Rune Launcher Setup",
+                    L"Would you like to install Cursor Launcher to your system?\n(This will extract launcher assets to AppData/Local/mcsmash-network/Cursor and create a desktop shortcut)",
+                    L"Cursor Launcher Setup",
                     MB_YESNO | MB_ICONQUESTION
                 );
 
@@ -130,16 +130,16 @@ int main(int argc, char* argv[]) {
                     std::filesystem::copy_file(exePath, installedExe, std::filesystem::copy_options::overwrite_existing);
 
                     // Extract DLL next to the installed target
-                    extractFile(launcherFolder / "WebView2Loader.dll", rune::EMBEDDED_LOADER_DLL, rune::EMBEDDED_LOADER_DLL_SIZE);
+                    extractFile(launcherFolder / "WebView2Loader.dll", cursor::EMBEDDED_LOADER_DLL, cursor::EMBEDDED_LOADER_DLL_SIZE);
 
-#ifdef RUNE_WITH_LOADER
-                    // Extract RuneCore.dll to rootPath for the InjectionRunner
-                    extractFile(rootPath / "RuneCore.dll", rune::EMBEDDED_RUNE_CORE_DLL, rune::EMBEDDED_RUNE_CORE_DLL_SIZE);
+#ifdef CURSOR_WITH_LOADER
+                    // Extract CursorCore.dll to rootPath for the InjectionRunner
+                    extractFile(rootPath / "CursorCore.dll", cursor::EMBEDDED_CURSOR_CORE_DLL, cursor::EMBEDDED_CURSOR_CORE_DLL_SIZE);
 #endif
 
                     // Extract all UI static files
-                    for (size_t i = 0; i < rune::EMBEDDED_UI_FILES_COUNT; ++i) {
-                        const auto& uiFile = rune::EMBEDDED_UI_FILES[i];
+                    for (size_t i = 0; i < cursor::EMBEDDED_UI_FILES_COUNT; ++i) {
+                        const auto& uiFile = cursor::EMBEDDED_UI_FILES[i];
                         std::filesystem::path fileDest = launcherFolder / "ui" / uiFile.relativePath;
                         extractFile(fileDest, uiFile.data, uiFile.size);
                     }
@@ -178,15 +178,15 @@ int main(int argc, char* argv[]) {
                 // If already running from installed AppData, unpack latest embedded UI on startup (supports seamless updates)
                 std::filesystem::path dllPath = launcherFolder / "WebView2Loader.dll";
                 if (!std::filesystem::exists(dllPath)) {
-                    extractFile(dllPath, rune::EMBEDDED_LOADER_DLL, rune::EMBEDDED_LOADER_DLL_SIZE);
+                    extractFile(dllPath, cursor::EMBEDDED_LOADER_DLL, cursor::EMBEDDED_LOADER_DLL_SIZE);
                 }
-#ifdef RUNE_WITH_LOADER
-                // Unpack RuneCore.dll on startup for update consistency
-                extractFile(rootPath / "RuneCore.dll", rune::EMBEDDED_RUNE_CORE_DLL, rune::EMBEDDED_RUNE_CORE_DLL_SIZE);
+#ifdef CURSOR_WITH_LOADER
+                // Unpack CursorCore.dll on startup for update consistency
+                extractFile(rootPath / "CursorCore.dll", cursor::EMBEDDED_CURSOR_CORE_DLL, cursor::EMBEDDED_CURSOR_CORE_DLL_SIZE);
 #endif
 
-                for (size_t i = 0; i < rune::EMBEDDED_UI_FILES_COUNT; ++i) {
-                    const auto& uiFile = rune::EMBEDDED_UI_FILES[i];
+                for (size_t i = 0; i < cursor::EMBEDDED_UI_FILES_COUNT; ++i) {
+                    const auto& uiFile = cursor::EMBEDDED_UI_FILES[i];
                     std::filesystem::path fileDest = launcherFolder / "ui" / uiFile.relativePath;
                     extractFile(fileDest, uiFile.data, uiFile.size);
                 }
@@ -194,15 +194,15 @@ int main(int argc, char* argv[]) {
         }
 
         // 2. Launch normal routine
-        rune::ProfileManager pm(rootPath);
+        cursor::ProfileManager pm(rootPath);
         pm.initialize();
 
         // Initialize Discord Rich Presence with Client ID
-        rune::DiscordRPC::getInstance().initialize("1522358629704138913");
+        cursor::DiscordRPC::getInstance().initialize("1522358629704138913");
 
-        rune::ModImporter importer(pm);
-        rune::DependencyResolver resolver(pm);
-        rune::InjectionRunner runner(pm, resolver);
+        cursor::ModImporter importer(pm);
+        cursor::DependencyResolver resolver(pm);
+        cursor::InjectionRunner runner(pm, resolver);
         std::string activeProfile = "Default";
 
         bool runLaunch = false;
@@ -218,7 +218,7 @@ int main(int argc, char* argv[]) {
                 bool success = importer.importFile(fileToImport, activeProfile);
                 std::cout << (success ? "Import SUCCEEDED." : "Import FAILED.") << std::endl;
                 if (!success) {
-                    rune::DiscordRPC::getInstance().shutdown();
+                    cursor::DiscordRPC::getInstance().shutdown();
                     if (isDevMode) FreeConsole();
                     CoUninitialize();
                     return 1;
@@ -243,7 +243,7 @@ int main(int argc, char* argv[]) {
                     std::cout << "Injection sequence COMPLETED successfully." << std::endl;
                 } else {
                     std::cerr << "Injection sequence FAILED." << std::endl;
-                    rune::DiscordRPC::getInstance().shutdown();
+                    cursor::DiscordRPC::getInstance().shutdown();
                     if (isDevMode) FreeConsole();
                     CoUninitialize();
                     return 1;
@@ -252,18 +252,18 @@ int main(int argc, char* argv[]) {
         } else {
             // UI Mode: Host WebView2 UI
             {
-                rune::AppWindow app(pm, importer, resolver, runner);
-                if (app.create(1024, 768, L"Rune Launcher")) {
+                cursor::AppWindow app(pm, importer, resolver, runner);
+                if (app.create(1024, 768, L"Cursor Launcher")) {
                     app.runMessageLoop();
                 }
             }
         }
-        rune::DiscordRPC::getInstance().shutdown();
+        cursor::DiscordRPC::getInstance().shutdown();
         if (isDevMode) FreeConsole();
         CoUninitialize();
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << std::endl;
-        rune::DiscordRPC::getInstance().shutdown();
+        cursor::DiscordRPC::getInstance().shutdown();
         if (isDevMode) FreeConsole();
         CoUninitialize();
         return 1;

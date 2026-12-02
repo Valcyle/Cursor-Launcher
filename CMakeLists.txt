@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: MIT
 
 cmake_minimum_required(VERSION 3.15)
-project(RuneLauncher LANGUAGES CXX)
+project(CursorLauncher LANGUAGES CXX)
 
-option(RUNE_WITH_LOADER "Bundle RuneCore and enable loader injection" OFF)
+option(CURSOR_WITH_LOADER "Bundle CursorCore and enable loader injection" OFF)
 
 # Enforce static runtime linking for MSVC globally before target creation
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -42,8 +42,8 @@ set(SOURCES
 
 add_executable(launcher ${SOURCES} app.rc)
 
-if(RUNE_WITH_LOADER)
-    target_compile_definitions(launcher PRIVATE RUNE_WITH_LOADER)
+if(CURSOR_WITH_LOADER)
+    target_compile_definitions(launcher PRIVATE CURSOR_WITH_LOADER)
 endif()
 
 # WebView2 SDK Auto-Download Setup

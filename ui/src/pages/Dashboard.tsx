@@ -69,7 +69,7 @@ export default function Dashboard({
     "Tip: Drag and drop custom DLL files directly onto the launcher to import them.",
     "Tip: Enable different texture packs under the 'Manage Contents' tab to customize your game.",
     "Tip: You can configure updates and choose between Stable or Beta builds in the Settings tab.",
-    "Tip: Rune Launcher isolates your modding environments per profile to keep your game stable.",
+    "Tip: Cursor Launcher isolates your modding environments per profile to keep your game stable.",
     "Tip: If Minecraft is not launched, launcher will attempt to launch it automatically."
   ];
   const [tipIndex, setTipIndex] = useState(0);

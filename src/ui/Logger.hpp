@@ -6,7 +6,7 @@
 #include <mutex>
 #include <iostream>
 
-namespace rune {
+namespace cursor {
 
 /**
  * @brief Thread-safe Logger utility for debugging.
@@ -43,4 +43,4 @@ private:
     std::mutex m_mutex;
 };
 
-} // namespace rune
+} // namespace cursor

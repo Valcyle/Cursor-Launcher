@@ -9,7 +9,7 @@
 #include <sstream>
 #include <iomanip>
 
-namespace rune {
+namespace cursor {
 
 DiscordRPC& DiscordRPC::getInstance() {
     static DiscordRPC instance;
@@ -94,8 +94,8 @@ void DiscordRPC::updateActivity(const std::string& state, const std::string& det
 
     // Embed registered developer portal assets
     activity["assets"] = {
-        {"large_image", isPlaying ? "runemodloader" : "runelauncher"},
-        {"large_text", isPlaying ? "Rune Mod Loader" : "Rune Launcher"}
+        {"large_image", isPlaying ? "cursormodloader" : "cursorlauncher"},
+        {"large_text", isPlaying ? "Cursor Mod Loader" : "Cursor Launcher"}
     };
 
     nlohmann::json payload = {
@@ -104,7 +104,7 @@ void DiscordRPC::updateActivity(const std::string& state, const std::string& det
             {"pid", static_cast<int>(GetCurrentProcessId())},
             {"activity", activity}
         }},
-        {"nonce", "rune_launcher_nonce"}
+        {"nonce", "cursor_launcher_nonce"}
     };
 
     if (sendPayload(1, payload.dump())) {
@@ -336,4 +336,4 @@ bool DiscordRPC::readResponse(int32_t& outOpcode, std::string& outJsonStr) {
     return true;
 }
 
-} // namespace rune
+} // namespace cursor

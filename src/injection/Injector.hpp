@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <string>
 
-namespace rune {
+namespace cursor {
 
 /**
  * @brief Find the Process ID (PID) of a running process by its executable name.
@@ -25,4 +25,4 @@ DWORD findProcessId(const std::wstring& processName);
  */
 bool injectDll(DWORD processId, const std::filesystem::path& dllPath);
 
-} // namespace rune
+} // namespace cursor

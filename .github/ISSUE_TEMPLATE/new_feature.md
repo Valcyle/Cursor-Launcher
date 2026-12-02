@@ -1,6 +1,6 @@
 ---
 name: "✨ Feature Request"
-about: Suggest an idea for Rune Launcher
+about: Suggest an idea for Cursor Launcher
 title: "[Feature]"
 labels: enhancement, new feature
 assignees: ''

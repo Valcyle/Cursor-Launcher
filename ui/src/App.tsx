@@ -178,9 +178,9 @@ export default function App() {
 
     try {
       const channel = localStorage.getItem('updateChannel') || 'stable';
-      let url = 'https://api.github.com/repos/Valcyle/Rune-Launcher/releases';
+      let url = 'https://api.github.com/repos/Valcyle/Cursor-Launcher/releases';
       if (channel === 'stable') {
-        url = 'https://api.github.com/repos/Valcyle/Rune-Launcher/releases/latest';
+        url = 'https://api.github.com/repos/Valcyle/Cursor-Launcher/releases/latest';
       }
 
       const res = await fetch(url);
@@ -221,9 +221,9 @@ export default function App() {
         setUpdateStatusText(`New update available: ${remoteVersion}`);
         setShowUpdateModal(true);
       } else {
-        setUpdateStatusText('Rune Launcher is up to date.');
+        setUpdateStatusText('Cursor Launcher is up to date.');
         if (manual) {
-          showToast('Rune Launcher is already up to date!', 'success');
+          showToast('Cursor Launcher is already up to date!', 'success');
         }
       }
     } catch (err) {

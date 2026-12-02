@@ -1,13 +1,13 @@
-# RuneLauncher
+# Cursor Launcher
 
-RuneLauncher is a native, high-performance, multi-profile launcher for the RuneModLoader project (currently in private beta). It is designed as a hybrid Win32 / WebView2 desktop application that combines the performance of native C++ file operations and DLL injection with the rich user experience of a React/TypeScript interface.
+Cursor Launcher is a native, high-performance, multi-profile launcher for the Cursor Mod Loader project (currently in private beta). It is designed as a hybrid Win32 / WebView2 desktop application that combines the performance of native C++ file operations and DLL injection with the rich user experience of a React/TypeScript interface.
 
 ## Key Features
 - **Isolated Profiles**: Create and switch between multiple independent modding environments (Profiles).
-- **Auto-Sorting Mod Importer**: Automatically detects, validates, extracts, and sorts `.runemod` (ZIP archives) and standalone `.dll` mods.
+- **Auto-Sorting Mod Importer**: Automatically detects, validates, extracts, and sorts `.cursormod` (ZIP archives) and standalone `.dll` mods.
 - **Dependency Resolver**: Full dependency checking supporting semantic versioning operators (`>=` and `^`).
 - **Sequential Injector**: Performs native process discovery and injects mod loader cores and libraries in a strict sequential order.
-- **Single-EXE Packaging**: Embeds frontend assets and WebView2 support directly inside the executable. Private loader builds additionally embed `RuneCore.dll`.
+- **Single-EXE Packaging**: Embeds frontend assets and WebView2 support directly inside the executable. Private loader builds additionally embed `CursorCore.dll`.
 - **Discord Rich Presence (RPC)**: Integrated lightweight, native Named Pipe IPC connection showcasing your active modding profile and gameplay status directly on Discord.
 
 ---
@@ -23,7 +23,7 @@ RuneLauncher is a native, high-performance, multi-profile launcher for the RuneM
 ---
 
 ## Prerequisites
-To build and develop RuneLauncher, ensure you have the following installed:
+To build and develop Cursor Launcher, ensure you have the following installed:
 - **C++20 Compiler**: MinGW-w64 GCC (15.2+) or Microsoft Visual C++ (MSVC)
 - **CMake**: version 3.15 or higher
 - **Node.js**: version 18 or higher (for UI package management and compilation)
@@ -36,7 +36,7 @@ To build and develop RuneLauncher, ensure you have the following installed:
 ### Quick Build (Recommended)
 An automated PowerShell script handles building the React frontend, generating C++ embedded payloads, downloading dependencies, and compiling the C++ executable.
 
-The default build is **launcher-only**: it injects user-supplied external DLLs and mod entrypoints but does not bundle RuneCore.
+The default build is **launcher-only**: it injects user-supplied external DLLs and mod entrypoints but does not bundle CursorCore.
 
 ```powershell
 .\build.ps1
@@ -44,13 +44,13 @@ The default build is **launcher-only**: it injects user-supplied external DLLs a
 
 The compiled binary will be generated under `build_cmake/Release/launcher.exe`.
 
-For the private loader build, place `RuneCore.dll` in the repository root and run:
+For the private loader build, place `CursorCore.dll` in the repository root and run:
 
 ```powershell
 .\build.ps1 -WithLoader
 ```
 
-The private loader build embeds RuneCore and enables the Rune mod API lifecycle. Do not publish that build unless the loader distribution is approved.
+The private loader build embeds CursorCore and enables the Cursor Mod Loader API lifecycle. Do not publish that build unless the loader distribution is approved.
 
 ### Manual Build Step-by-Step
 If you prefer to run the steps manually, follow these instructions:
@@ -71,7 +71,7 @@ cmake -B build_cmake -G "MinGW Makefiles"
 This step downloads the required Microsoft WebView2 SDK NuGet package under `build_cmake/webview2_sdk/` and extracts `WebView2Loader.dll`.
 
 #### 3. Embed Assets into C++ Source
-Run the resource embedding generator (part of `build.ps1` script block 3) to serialize frontend assets and `WebView2Loader.dll` into hexadecimal byte arrays in [`src/ui/GeneratedResources.cpp`](./src/ui/GeneratedResources.cpp). The private `-WithLoader` build additionally embeds `RuneCore.dll`.
+Run the resource embedding generator (part of `build.ps1` script block 3) to serialize frontend assets and `WebView2Loader.dll` into hexadecimal byte arrays in [`src/ui/GeneratedResources.cpp`](./src/ui/GeneratedResources.cpp). The private `-WithLoader` build additionally embeds `CursorCore.dll`.
 
 #### 4. Compile the Application
 ```powershell
@@ -87,7 +87,7 @@ cmake --build build_cmake
 .
 ├── CMakeLists.txt              # CMake build configuration
 ├── build.ps1                   # Automated build and asset embedding script
-├── RuneCore.dll                # Optional: private loader build only
+├── CursorCore.dll                # Optional: private loader build only
 ├── spec.md                     # Project system specification
 ├── include/
 │   └── nlohmann/               # JSON parsing header library
@@ -111,12 +111,12 @@ cmake --build build_cmake
 ```
 
 ### Profile Layout Specification
-Upon starting, RuneLauncher scans or creates directories under its resolved root folder in the following structure:
+Upon starting, Cursor Launcher scans or creates directories under its resolved root folder in the following structure:
 ```
 profiles/
 ├── Default/                     # Default active profile
 │   ├── external/                # Raw standalone client DLLs (e.g. wrapper.dll)
-│   └── mods/                    # Unpacked .runemod directories
+│   └── mods/                    # Unpacked .cursormod directories
 │       └── com.example.mod/     # Isolated Mod ID directory
 │           ├── manifest.json    # Mod specification
 │           └── entrypoint.dll   # Core mod payload DLL
@@ -129,7 +129,7 @@ profiles/
 To maintain a single-binary distribution strategy, `build.ps1` packages binary assets directly into [`src/ui/GeneratedResources.cpp`](./src/ui/GeneratedResources.cpp).
 On startup:
 - **Development Mode**: Detected if `CMakeLists.txt` is found in the directory hierarchy. The app runs directly in the source directory.
-- **Production Mode**: Prompts the user to install. If accepted, it creates `%USERPROFILE%\AppData\Local\Rune\Launcher`, installs `launcher.exe`, extracts `WebView2Loader.dll`, extracts all static UI files into the `ui/` subdirectory, and (in private loader builds) extracts `RuneCore.dll`. It also creates a Desktop shortcut.
+- **Production Mode**: Prompts the user to install. If accepted, it creates `%USERPROFILE%\AppData\Local\mcsmash-network\Cursor\Launcher`, installs `launcher.exe`, extracts `WebView2Loader.dll`, extracts all static UI files into the `ui/` subdirectory, and (in private loader builds) extracts `CursorCore.dll`. It also creates a Desktop shortcut.
 - **Self-Updating**: On every launch in Production Mode, the embedded resources are unpacked to the AppData folder, ensuring the UI is always in sync with the compiled executable version.
 
 ---
@@ -212,9 +212,9 @@ The C++ backend sends JSON payloads using `PostWebMessageAsJson` wrapped in the 
 
 ---
 
-## Mod Package Format (.runemod)
+## Mod Package Format (.cursormod)
 
-A mod package is distributed as a custom ZIP container renamed with the `.runemod` extension. It must contain a `manifest.json` file at the root level alongside its binaries.
+A mod package is distributed as a custom ZIP container renamed with the `.cursormod` extension. It must contain a `manifest.json` file at the root level alongside its binaries.
 
 ### manifest.json Schema Example
 ```json
@@ -227,7 +227,7 @@ A mod package is distributed as a custom ZIP container renamed with the `.runemo
   "api_version": "0.1.0",
   "entrypoint": "optimizer.dll",
   "dependencies": {
-    "com.rune.api_core": ">=0.1.0",
+    "net.mcsmash.cursor.api_core": ">=0.1.0",
     "com.example.custom_gui_lib": "^1.0.0"
   }
 }
@@ -244,7 +244,7 @@ A mod package is distributed as a custom ZIP container renamed with the `.runemo
 The launcher can be run in headless/automation mode using console flags:
 ```powershell
 # Import a mod file into the active profile
-.\launcher.exe -import "C:\path\to\mod.runemod"
+.\launcher.exe -import "C:\path\to\mod.cursormod"
 
 # Wait for process and inject all active mods immediately
 .\launcher.exe -launch "Minecraft.Windows.exe"
@@ -259,14 +259,14 @@ If the launcher displays a blank/white screen or errors on startup, ensure the M
 
 ### Injection Failures
 - Run the launcher as an Administrator if the target process has high privilege levels.
-- For private loader builds, check that the loader core `RuneCore.dll` is present in the application parent directory.
+- For private loader builds, check that the loader core `CursorCore.dll` is present in the application parent directory.
 - Verify that dependency resolution passes; look for errors outputted in the debug log.
 
 ---
 
 ## Monetization
 
-Rune Launcher is a free, non-commercial project. See
+Cursor Launcher is a free, non-commercial project. See
 [docs/monetization-policy.md](./docs/monetization-policy.md) for the donation,
 distribution, and compliance policy.
 
@@ -280,10 +280,10 @@ Logo and artwork are Copyright (c) 2026 d3cafe and are covered separately by
 [LICENSE-ARTWORK](./LICENSE-ARTWORK), not the MIT License.
 
 Third-party components and their licenses are listed in
-[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md). The Rune name and logo are
+[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md). The Cursor Launcher name and logo are
 covered by [TRADEMARKS.md](./TRADEMARKS.md); the MIT license does not grant
 trademark rights.
 
-Rune Launcher is not affiliated with Mojang Studios or Microsoft. Minecraft is a
+Cursor Launcher is not affiliated with Mojang Studios or Microsoft. Minecraft is a
 trademark of Mojang Synergies AB.
 

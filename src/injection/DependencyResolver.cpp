@@ -8,7 +8,7 @@
 #include <sstream>
 #include <unordered_map>
 
-namespace rune {
+namespace cursor {
 
 Version Version::parse(const std::string &versionStr) {
   Version v;
@@ -189,4 +189,4 @@ bool DependencyResolver::resolve(const std::string &activeProfileName,
   }
 }
 
-} // namespace rune
+} // namespace cursor

@@ -6,7 +6,7 @@
 #include <iomanip>
 #include <sstream>
 
-namespace rune {
+namespace cursor {
 
 Logger& Logger::getInstance() {
     static Logger instance;
@@ -37,4 +37,4 @@ void Logger::log(Level level, const std::string& tag, const std::string& message
     std::cout << "[" << timeStr.str() << "] [" << levelStr << "] [" << tag << "] " << message << std::endl;
 }
 
-} // namespace rune
+} // namespace cursor

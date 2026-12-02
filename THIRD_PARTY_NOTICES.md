@@ -1,6 +1,6 @@
 # Third-party notices
 
-Rune-Launcher includes the following third-party components. Full license texts
+Cursor-Launcher includes the following third-party components. Full license texts
 are kept with the corresponding source or package and must be included in binary
 releases.
 
@@ -9,8 +9,8 @@ releases.
 | Component | Version | License | Copyright |
 |---|---|---|---|
 | nlohmann/json | 3.12.0 | MIT | Niels Lohmann and contributors |
-| MinHook (inside the bundled RuneCore) | 1.3.3 | BSD-2-Clause | Tsuda Kageyu |
-| Dear ImGui (vendored in RuneModLoader, not compiled here) | 1.89.9 | MIT | Omar Cornut |
+| MinHook (inside the bundled CursorCore) | 1.3.3 | BSD-2-Clause | Tsuda Kageyu |
+| Dear ImGui (vendored in CursorModLoader, not compiled here) | 1.89.9 | MIT | Omar Cornut |
 | Microsoft WebView2 SDK | 1.0.1264.42 | BSD-3-Clause-style Microsoft license | Microsoft Corporation |
 
 License references:
@@ -18,8 +18,8 @@ License references:
 - `third_party/nlohmann_json/LICENSE.txt` (and `include/nlohmann/json.hpp`,
   SPDX-License-Identifier: MIT)
 - `third_party/webview2/LICENSE.txt`
-- `../RuneModLoader/external/minhook/LICENSE.txt` (private loader build only)
-- `../RuneModLoader/external/imgui/LICENSE.txt` (private loader build only)
+- `../CursorModLoader/external/minhook/LICENSE.txt` (private loader build only)
+- `../CursorModLoader/external/imgui/LICENSE.txt` (private loader build only)
 
 `WebView2Loader.dll` is redistributed under the Microsoft WebView2 SDK license.
 The WebView2 Runtime itself is not included; users install it separately

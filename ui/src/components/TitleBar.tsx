@@ -65,7 +65,7 @@ export default function TitleBar({ theme, colors, sendMessageToHost, appVersion 
         {/* Tiny App Logo Icon */}
         <img 
           src="/app.png" 
-          alt="Rune Logo"
+          alt="Cursor Launcher logo"
           style={{
             width: '18px',
             height: '18px',
@@ -80,7 +80,7 @@ export default function TitleBar({ theme, colors, sendMessageToHost, appVersion 
           letterSpacing: '1.2px',
           textTransform: 'uppercase'
         }}>
-          Rune Launcher
+          Cursor Launcher
         </span>
         <span style={{
           fontSize: '9px',

@@ -15,7 +15,7 @@ const resources = {
         themeToggle: 'Toggle Theme'
       },
       dashboard: {
-        title: 'Rune Launcher',
+        title: 'Cursor Launcher',
         subtitle: 'Isolated process loader pipeline & multi-client coordinator',
         profileDependencies: 'Profile Dependencies',
         dependenciesDesc: 'Active mods and client DLL dependencies for this profile',
@@ -49,7 +49,7 @@ const resources = {
         cancel: 'Cancel',
         create: 'Create',
         updateAvailable: 'Update available',
-        updateDesc: 'A new version of Rune Launcher is ready to download.',
+        updateDesc: 'A new version of Cursor Launcher is ready to download.',
         remindLater: 'Remind Later',
         updateNow: 'Update Now',
         selectVersion: 'Game Version'
@@ -58,7 +58,7 @@ const resources = {
         title: 'Settings',
         desc: 'Configure launcher update settings and application preferences.',
         appVersion: 'App Version',
-        appVersionDesc: 'Current installed version of Rune Launcher',
+        appVersionDesc: 'Current installed version of Cursor Launcher',
         updateChannel: 'Update Channel',
         updateChannelDesc: 'Choose between stable releases or experimental beta builds',
         checkUpdates: 'Check for Updates',
@@ -114,7 +114,7 @@ const resources = {
         themeToggle: 'テーマ切り替え'
       },
       dashboard: {
-        title: 'Rune Launcher',
+        title: 'Cursor Launcher',
         subtitle: '隔離プロセスローダーパイプライン ＆ マルチクライアントコーディネーター',
         profileDependencies: 'プロファイルの依存関係',
         dependenciesDesc: 'このプロファイルでアクティブなModとクライアントDLLの依存関係',
@@ -148,7 +148,7 @@ const resources = {
         cancel: 'キャンセル',
         create: '作成',
         updateAvailable: 'アップデートが利用可能です',
-        updateDesc: '新しいバージョンの Rune Launcher をダウンロードする準備ができました。',
+        updateDesc: '新しいバージョンの Cursor Launcher をダウンロードする準備ができました。',
         remindLater: '後で通知',
         updateNow: '今すぐ更新',
         selectVersion: 'ゲームバージョン'
@@ -157,7 +157,7 @@ const resources = {
         title: '設定',
         desc: 'ランチャーのアップデート設定とアプリケーションの優先設定を構成します。',
         appVersion: 'アプリのバージョン',
-        appVersionDesc: '現在インストールされている Rune Launcher のバージョン',
+        appVersionDesc: '現在インストールされている Cursor Launcher のバージョン',
         updateChannel: 'アップデートチャンネル',
         updateChannelDesc: '安定版リリースか実験的なベータビルドかを選択します',
         checkUpdates: 'アップデートを確認',

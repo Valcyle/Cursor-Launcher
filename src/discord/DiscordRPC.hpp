@@ -8,7 +8,7 @@
 #include <mutex>
 #include <windows.h>
 
-namespace rune {
+namespace cursor {
 
 /**
  * @brief Thread-safe lightweight Discord Rich Presence (RPC) client.
@@ -67,4 +67,4 @@ private:
     uint64_t m_startTimestamp = 0;
 };
 
-} // namespace rune
+} // namespace cursor

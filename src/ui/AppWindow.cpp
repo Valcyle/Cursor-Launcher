@@ -57,7 +57,7 @@ DEFINE_WEBVIEW2_CALLBACK(ControllerCompletedHandler, ICoreWebView2CreateCoreWebV
 DEFINE_WEBVIEW2_CALLBACK(MessageReceivedHandler, ICoreWebView2WebMessageReceivedEventHandler, 
     (ICoreWebView2* sender, ICoreWebView2WebMessageReceivedEventArgs* args), (sender, args))
 
-namespace rune {
+namespace cursor {
 
 AppWindow::AppWindow(ProfileManager pm, ModImporter importer, DependencyResolver resolver, InjectionRunner runner)
     : m_profileManager(std::move(pm)), m_importer(std::move(importer)), m_resolver(std::move(resolver)), m_runner(std::move(runner)) {}
@@ -145,7 +145,7 @@ bool AppWindow::create(int width, int height, const std::wstring& title) {
     wcex.hIconSm = (HICON)::LoadImageW(hInstance, L"IDI_ICON1", IMAGE_ICON, ::GetSystemMetrics(SM_CXSMICON), ::GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR);
     wcex.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
-    wcex.lpszClassName = L"RuneLauncherWindowClass";
+    wcex.lpszClassName = L"CursorLauncherWindowClass";
 
     if (!RegisterClassExW(&wcex)) {
         std::cerr << "Failed to register window class." << std::endl;
@@ -154,7 +154,7 @@ bool AppWindow::create(int width, int height, const std::wstring& title) {
 
     // Create Window
     m_hWnd = CreateWindowExW(
-        0, L"RuneLauncherWindowClass", title.c_str(),
+        0, L"CursorLauncherWindowClass", title.c_str(),
         WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT, width, height,
         nullptr, nullptr, hInstance, nullptr
@@ -298,15 +298,15 @@ void AppWindow::setupVirtualHostMapping() {
         }
         std::wstring uiPathStr = std::filesystem::absolute(uiPath).make_preferred().wstring();
 
-        // Map http://rune-launcher.app to ui/dist
+        // Map http://cursor-launcher.app to ui/dist
         webView3->SetVirtualHostNameToFolderMapping(
-            L"rune-launcher.app",
+            L"cursor-launcher.app",
             uiPathStr.c_str(),
             COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW
         );
 
         // Revert to HTTP scheme to bypass certificate warnings on local mapping while keeping JSON parsing active
-        m_webView->Navigate(L"http://rune-launcher.app/index.html");
+        m_webView->Navigate(L"http://cursor-launcher.app/index.html");
     } else {
         std::cerr << "Failed to query ICoreWebView2_3. Local mapping disabled." << std::endl;
         // Fallback navigation
@@ -389,7 +389,7 @@ void AppWindow::handleWebMessage(const std::string& messageJson) {
         }
         else if (action == "getAppVersion") {
             nlohmann::json response = {
-                {"version", RUNE_LAUNCHER_VERSION}
+                {"version", CURSOR_LAUNCHER_VERSION}
             };
             postEventToUI("appVersion", response.dump());
         }
@@ -542,7 +542,7 @@ void AppWindow::handleWebMessage(const std::string& messageJson) {
             ofn.hwndOwner = m_hWnd;
             ofn.lpstrFile = szFile;
             ofn.nMaxFile = sizeof(szFile) / sizeof(wchar_t);
-            ofn.lpstrFilter = L"Mod Files (*.dll;*.runemod)\0*.dll;*.runemod\0All Files (*.*)\0*.*\0";
+            ofn.lpstrFilter = L"Mod Files (*.dll;*.cursormod)\0*.dll;*.cursormod\0All Files (*.*)\0*.*\0";
             ofn.nFilterIndex = 1;
             ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST;
 
@@ -697,7 +697,7 @@ void AppWindow::syncProfilesToUI() const {
             {"active", activeProfile},
             {"mods", modsArray},
             {"externals", externalsArray},
-            {"version", RUNE_LAUNCHER_VERSION},
+            {"version", CURSOR_LAUNCHER_VERSION},
             {"config", config}
         };
 
@@ -713,7 +713,7 @@ void AppWindow::startUpdateDownload(const std::string& downloadUrl) {
 
     std::thread([this, downloadUrl]() {
         try {
-            // Resolve absolute path to AppData/Local/Rune/Launcher
+            // Resolve absolute path to AppData/Local/mcsmash-network/Cursor/Launcher
             std::filesystem::path rootPath = m_profileManager.getProfilePath("Default").parent_path().parent_path();
             std::filesystem::path launcherFolder = rootPath / "Launcher";
             std::filesystem::path newExePath = launcherFolder / "launcher.new";
@@ -807,4 +807,4 @@ void AppWindow::finalizeAndRestart(const std::filesystem::path& newExePath) {
     }
 }
 
-} // namespace rune
+} // namespace cursor

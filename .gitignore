@@ -13,7 +13,7 @@ out/
 *.a
 *.obj
 *.o
-*.runemod
+*.cursormod
 
 # Runtime profiles generated during execution
 profiles/
@@ -30,6 +30,9 @@ profiles/
 # Local specifications
 spec.md
 
+# Research notes (local only)
+docs/research/
+
 # Clangd & compilation database
 build_compile_commands/
 compile_commands.json
@@ -40,12 +43,12 @@ ui/.gitignore
 session.json
 
 # Local debug console opt-in
-rune_debug.flag
+cursor_debug.flag
 
 # Sensitive runtime data — never commit
 *creds*
 *credential*
-rune_session*.json
+cursor_session*.json
 *.log
 .env
 .env.*

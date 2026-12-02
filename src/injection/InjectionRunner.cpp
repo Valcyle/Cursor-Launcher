@@ -10,12 +10,12 @@
 #include <nlohmann/json.hpp>
 #include <thread>
 
-namespace rune {
+namespace cursor {
 
-#ifdef RUNE_WITH_LOADER
+#ifdef CURSOR_WITH_LOADER
 namespace {
 
-// Writes the active profile next to RuneCore.dll so the injected loader can
+// Writes the active profile next to CursorCore.dll so the injected loader can
 // discover which profile it should load. This file is runtime state only.
 bool writeSessionFile(const std::filesystem::path &rootPath,
                       const std::string &profileName) {
@@ -76,17 +76,17 @@ bool InjectionRunner::run(const std::string &activeProfileName,
     }
   }
 
-  // 1. Add global Loader Core DLL (RuneCore.dll) for private loader builds.
+  // 1. Add global Loader Core DLL (CursorCore.dll) for private loader builds.
   size_t coreIndex = static_cast<size_t>(-1);
-#ifdef RUNE_WITH_LOADER
+#ifdef CURSOR_WITH_LOADER
   std::filesystem::path rootPath = profilePath.parent_path().parent_path();
   if (!writeSessionFile(rootPath, activeProfileName)) {
     Logger::getInstance().log(
         Logger::Level::Warning, "InjectionRunner",
-        "Failed to write session.json; RuneCore will not know the active "
+        "Failed to write session.json; CursorCore will not know the active "
         "profile.");
   }
-  dllsToInject.push_back(std::filesystem::absolute(rootPath / "RuneCore.dll"));
+  dllsToInject.push_back(std::filesystem::absolute(rootPath / "CursorCore.dll"));
   coreIndex = dllsToInject.size() - 1;
 #endif
 
@@ -131,8 +131,8 @@ bool InjectionRunner::run(const std::string &activeProfileName,
   }
 
   // 3. Add Mod DLLs
-  // RuneCore loads these itself after injection. Keep the list as a fallback
-  // for the legacy path where RuneCore injection fails.
+  // CursorCore loads these itself after injection. Keep the list as a fallback
+  // for the legacy path where CursorCore injection fails.
   const size_t modStartIndex = dllsToInject.size();
   std::filesystem::path modsPath = profilePath / "mods";
   std::vector<std::string> diskMods;
@@ -278,11 +278,11 @@ bool InjectionRunner::run(const std::string &activeProfileName,
   std::this_thread::sleep_for(std::chrono::milliseconds(2000));
 
   // Inject DLLs sequentially
-  // Loop through dllsToInject and call rune::injectDll(pid, path) for each DLL.
+  // Loop through dllsToInject and call cursor::injectDll(pid, path) for each DLL.
   // If any injection fails, report failure and return false.
-  // Loop through dllsToInject and call rune::injectDll(pid, path) for each DLL.
+  // Loop through dllsToInject and call cursor::injectDll(pid, path) for each DLL.
   // If any injection fails, report failure and return false.
-#ifdef RUNE_WITH_LOADER
+#ifdef CURSOR_WITH_LOADER
   bool coreInjectionFailed = false;
 #else
   // Launcher-only build: inject external and mod DLLs directly.
@@ -293,7 +293,7 @@ bool InjectionRunner::run(const std::string &activeProfileName,
     if (!coreInjectionFailed && i >= modStartIndex) {
       Logger::getInstance().log(
           Logger::Level::Debug, "InjectionRunner",
-          "RuneCore owns mod loading; skipping direct injection: " +
+          "CursorCore owns mod loading; skipping direct injection: " +
               dllPath.string());
       continue;
     }
@@ -304,7 +304,7 @@ bool InjectionRunner::run(const std::string &activeProfileName,
         coreInjectionFailed = true;
         Logger::getInstance().log(
             Logger::Level::Warning, "InjectionRunner",
-            "RuneCore.dll injection failed; continuing with profile DLLs "
+            "CursorCore.dll injection failed; continuing with profile DLLs "
             "(loader features disabled).");
         continue;
       }
@@ -314,7 +314,7 @@ bool InjectionRunner::run(const std::string &activeProfileName,
     }
 
     // Sleep between injections to allow DLLs to safely complete
-    // initializations. Give RuneCore a little longer to start its loader
+    // initializations. Give CursorCore a little longer to start its loader
     // thread before injecting profile DLLs.
     if (i < dllsToInject.size() - 1) {
       std::this_thread::sleep_for(
@@ -322,15 +322,15 @@ bool InjectionRunner::run(const std::string &activeProfileName,
     }
   }
 
-#ifdef RUNE_WITH_LOADER
+#ifdef CURSOR_WITH_LOADER
   if (coreInjectionFailed) {
     Logger::getInstance().log(
         Logger::Level::Warning, "InjectionRunner",
-        "Injection sequence completed without RuneCore.dll.");
+        "Injection sequence completed without CursorCore.dll.");
   }
 #endif
 
   return true;
 }
 
-} // namespace rune
+} // namespace cursor

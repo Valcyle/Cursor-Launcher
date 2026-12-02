@@ -7,7 +7,7 @@
 #include <comdef.h>
 #include <iostream>
 
-namespace rune {
+namespace cursor {
 
 bool extractZip(const std::filesystem::path& zipPath, const std::filesystem::path& destPath) {
     if (!std::filesystem::exists(destPath)) {
@@ -68,4 +68,4 @@ bool extractZip(const std::filesystem::path& zipPath, const std::filesystem::pat
     return success;
 }
 
-} // namespace rune
+} // namespace cursor
