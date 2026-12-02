@@ -44,6 +44,10 @@ The default build is **launcher-only**: it injects user-supplied external DLLs a
 
 The compiled binary will be generated under `build_cmake/Release/launcher.exe`.
 
+The build script auto-detects Visual Studio 2022 or 2026 with `vswhere` and
+selects the newest generator supported by the installed CMake. Set
+`CURSOR_VS_GENERATOR` to override the detected generator.
+
 For the private loader build, place `CursorCore.dll` in the repository root and run:
 
 ```powershell

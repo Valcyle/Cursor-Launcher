@@ -13,6 +13,13 @@ Set-Location $PSScriptRoot
 $root = $PSScriptRoot
 $loaderFlag = if ($WithLoader) { "ON" } else { "OFF" }
 
+$cmakeGenerator = & (Join-Path $root "scripts/detect-vs-generator.ps1") | Select-Object -Last 1
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($cmakeGenerator)) {
+    Write-Host "Failed to detect a supported Visual Studio C++ toolchain." -ForegroundColor Red
+    exit 1
+}
+Write-Host "Using CMake generator: $cmakeGenerator"
+
 if ($WithLoader -and -not (Test-Path (Join-Path $root "CursorCore.dll"))) {
     Write-Host "CursorCore.dll is required for -WithLoader." -ForegroundColor Red
     exit 1
@@ -36,7 +43,7 @@ if (-not (Test-Path (Join-Path $root "build_cmake"))) {
 
 if (-not (Test-Path (Join-Path $root "build_cmake/webview2_sdk/build/native/x64/WebView2Loader.dll"))) {
     Write-Host "Configuring CMake first to resolve dependencies..."
-    cmake -B build_cmake -G "Visual Studio 17 2022" -A x64 "-DCURSOR_WITH_LOADER=$loaderFlag"
+    cmake -B build_cmake -G $cmakeGenerator -A x64 "-DCURSOR_WITH_LOADER=$loaderFlag"
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Initial CMake Config Failed" -ForegroundColor Red
         exit $LASTEXITCODE
@@ -118,7 +125,7 @@ $stream.Close()
 
 # 4. Standard Build
 Write-Host "Configuring and building project with CMake..."
-cmake -B build_cmake -G "Visual Studio 17 2022" -A x64 "-DCURSOR_WITH_LOADER=$loaderFlag"
+cmake -B build_cmake -G $cmakeGenerator -A x64 "-DCURSOR_WITH_LOADER=$loaderFlag"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "CMake Configuration Failed" -ForegroundColor Red
     exit $LASTEXITCODE
