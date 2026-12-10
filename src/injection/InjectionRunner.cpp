@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <string.h>
 #include <thread>
 
 namespace cursor {
@@ -73,6 +74,18 @@ bool InjectionRunner::run(const std::string &activeProfileName,
   if (config.contains("disabled_mods") && config["disabled_mods"].is_array()) {
     for (const auto &d : config["disabled_mods"]) {
       disabledMods.push_back(d.get<std::string>());
+    }
+  }
+
+  // DLLs that must run before the game creates its swap chain. The game
+  // builds the chain within the first second, so these are injected while the
+  // process is still suspended. CursorClient is always included; profiles can
+  // add more names through "early_injection".
+  std::vector<std::string> earlyExternals = {"CursorClient.dll"};
+  if (config.contains("early_injection") &&
+      config["early_injection"].is_array()) {
+    for (const auto &e : config["early_injection"]) {
+      earlyExternals.push_back(e.get<std::string>());
     }
   }
 
@@ -190,6 +203,24 @@ bool InjectionRunner::run(const std::string &activeProfileName,
   // Scan for target process
   DWORD pid = 0;
 
+  const auto isEarlyDll = [&](const std::filesystem::path &path) {
+    const std::string name = path.filename().string();
+    for (const auto &early : earlyExternals) {
+      if (_stricmp(early.c_str(), name.c_str()) == 0) {
+        return true;
+      }
+    }
+    return false;
+  };
+  bool hasEarlyDlls = false;
+  for (const auto &dll : dllsToInject) {
+    if (isEarlyDll(dll)) {
+      hasEarlyDlls = true;
+      break;
+    }
+  }
+  std::vector<size_t> injectedEarly;
+
   if (!customExePath.empty()) {
     Logger::getInstance().log(Logger::Level::Info, "InjectionRunner",
                               "Launching custom Minecraft version directly...");
@@ -218,7 +249,7 @@ bool InjectionRunner::run(const std::string &activeProfileName,
         nullptr,
         nullptr,
         FALSE,
-        0,
+        hasEarlyDlls ? CREATE_SUSPENDED : 0,
         nullptr,
         workingDir.c_str(),
         &si,
@@ -229,7 +260,38 @@ bool InjectionRunner::run(const std::string &activeProfileName,
       pid = pi.dwProcessId;
       Logger::getInstance().log(Logger::Level::Info, "InjectionRunner",
                                 "Successfully launched custom Minecraft process (PID: " + std::to_string(pid) + ")");
-      // Close handles safely
+
+      if (hasEarlyDlls) {
+        for (size_t i = 0; i < dllsToInject.size(); ++i) {
+          if (!isEarlyDll(dllsToInject[i])) {
+            continue;
+          }
+          Logger::getInstance().log(
+              Logger::Level::Info, "InjectionRunner",
+              "Early injection (suspended): " + dllsToInject[i].string());
+          if (!injectDll(pid, dllsToInject[i])) {
+            Logger::getInstance().log(
+                Logger::Level::Warning, "InjectionRunner",
+                "Early injection failed; retrying after resume: " +
+                    dllsToInject[i].string());
+            continue;
+          }
+          injectedEarly.push_back(i);
+          std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        }
+
+        if (ResumeThread(pi.hThread) == static_cast<DWORD>(-1)) {
+          Logger::getInstance().log(Logger::Level::Error, "InjectionRunner",
+                                    "Could not resume the suspended process.");
+          TerminateProcess(pi.hProcess, 1);
+          CloseHandle(pi.hProcess);
+          CloseHandle(pi.hThread);
+          return false;
+        }
+        Logger::getInstance().log(Logger::Level::Info, "InjectionRunner",
+                                  "Process resumed after early injection.");
+      }
+
       CloseHandle(pi.hProcess);
       CloseHandle(pi.hThread);
     } else {
@@ -289,6 +351,10 @@ bool InjectionRunner::run(const std::string &activeProfileName,
   bool coreInjectionFailed = true;
 #endif
   for (size_t i = 0; i < dllsToInject.size(); ++i) {
+    if (std::find(injectedEarly.begin(), injectedEarly.end(), i) !=
+        injectedEarly.end()) {
+      continue;
+    }
     const auto &dllPath = dllsToInject[i];
     if (!coreInjectionFailed && i >= modStartIndex) {
       Logger::getInstance().log(
