@@ -7,6 +7,8 @@
 #include "profile/ModImporter.hpp"
 #include "profile/ProfileManager.hpp"
 #include <WebView2.h>
+#include <atomic>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -25,7 +27,7 @@ public:
   ~AppWindow();
 
   // Launcher Version Definition
-  static inline const std::string CURSOR_LAUNCHER_VERSION = "1.0.0-rc.1";
+  static inline const std::string CURSOR_LAUNCHER_VERSION = "1.0.0-rc.2";
 
   /**
    * @brief Creates the Win32 window and initializes WebView2.
@@ -72,8 +74,10 @@ private:
   Microsoft::WRL::ComPtr<ICoreWebView2Controller> m_webController;
   Microsoft::WRL::ComPtr<ICoreWebView2> m_webView;
 
-  // Asynchronously downloads new exe and triggers self-update replacement
-  void startUpdateDownload(const std::string &downloadUrl);
+  // Asynchronously downloads new exe, verifies it, and triggers self-update replacement
+  void startUpdateDownload(const std::string &downloadUrl,
+                           const std::string &expectedSha256,
+                           uint64_t expectedSize);
   void finalizeAndRestart(const std::filesystem::path &newExePath);
 
   // Backend dependencies
@@ -83,7 +87,7 @@ private:
   InjectionRunner m_runner;
 
   // Update flag to prevent concurrent updates
-  bool m_isUpdating = false;
+  std::atomic<bool> m_isUpdating{false};
 
   // Active Profile State
   std::string m_activeProfile = "Default";

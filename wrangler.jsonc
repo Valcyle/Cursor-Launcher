@@ -1,0 +1,13 @@
+{
+  "name": "cursorproject",
+  "compatibility_date": "2026-12-29",
+  "assets": {
+    "directory": "./update-dist"
+  },
+  "routes": [
+    {
+      "pattern": "cdn.mcsmash.net",
+      "custom_domain": true
+    }
+  ]
+}

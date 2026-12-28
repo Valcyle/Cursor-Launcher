@@ -1,0 +1,128 @@
+name: Release and CDN deploy
+
+on:
+  push:
+    tags:
+      - "v*"
+      - "[0-9]*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install UI dependencies
+        working-directory: ui
+        run: npm ci
+
+      - name: Build launcher
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Validate tag version
+        id: version
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          $header = Get-Content -Raw src/ui/AppWindow.hpp
+          if ($header -notmatch 'CURSOR_LAUNCHER_VERSION\s*=\s*"([^"]+)"') {
+            throw 'Could not read CURSOR_LAUNCHER_VERSION from src/ui/AppWindow.hpp'
+          }
+          $declared = $Matches[1]
+          if ($declared -ne $version) {
+            throw "Tag version '$version' does not match CURSOR_LAUNCHER_VERSION '$declared'"
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Prepare CDN distribution
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/prepare-update-dist.mjs `
+            --version "${{ steps.version.outputs.version }}" `
+            --exe "build_cmake/Release/launcher.exe" `
+            --out "update-dist" `
+            --notes "docs/releases/${{ steps.version.outputs.version }}.md"
+
+      - name: Deploy Cloudflare Workers Static Assets
+        shell: pwsh
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler deploy
+
+      - name: Publish GitHub release assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = "${{ steps.version.outputs.version }}"
+          $exe = "build_cmake/Release/launcher.exe"
+          $notesFile = "docs/releases/$version.md"
+          if (-not (Test-Path $notesFile)) {
+            "Release $version" | Out-File -FilePath $notesFile -Encoding utf8
+          }
+
+          $zip = "CursorLauncher-$version-win-x64.zip"
+          $staging = "release-zip"
+          New-Item -ItemType Directory -Force -Path $staging | Out-Null
+          Copy-Item $exe (Join-Path $staging "launcher.exe")
+          foreach ($file in @("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "TRADEMARKS.md", "LICENSE-ARTWORK")) {
+            if (Test-Path $file) { Copy-Item $file $staging }
+          }
+          Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $zip -Force
+
+          gh release view $tag --json url *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $exe $zip --clobber
+            $editArgs = @("release", "edit", $tag, "--title", "Cursor Launcher $version", "--notes-file", $notesFile)
+            if ($version.Contains("-")) {
+              $editArgs += "--prerelease=true"
+            } else {
+              $editArgs += "--prerelease=false"
+            }
+            gh @editArgs
+          } else {
+            $releaseArgs = @("release", "create", $tag, $exe, $zip, "--title", "Cursor Launcher $version", "--notes-file", $notesFile)
+            if ($version.Contains("-")) { $releaseArgs += "--prerelease" }
+            gh @releaseArgs
+          }
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to publish GitHub release assets."
+          }
+
+      - name: Verify CDN manifest
+        shell: pwsh
+        run: |
+          $url = "https://cdn.mcsmash.net/launcher/channels/beta.json"
+          for ($attempt = 0; $attempt -lt 6; $attempt++) {
+            try {
+              $response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 20
+              if ($response.StatusCode -eq 200) {
+                $manifest = $response.Content | ConvertFrom-Json
+                Write-Host "CDN beta manifest is live: version $($manifest.version)"
+                exit 0
+              }
+            } catch {
+              Start-Sleep -Seconds 5
+            }
+          }
+          throw "Failed to verify CDN manifest at $url"

@@ -56,3 +56,9 @@ cursor_session*.json
 
 # WebView2 runtime data
 *.WebView2/
+
+# Generated update CDN distribution
+update-dist/
+release-zip/
+launcher.new
+launcher.old

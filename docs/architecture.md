@@ -149,11 +149,51 @@ Safety rules for future loader updates:
   1.21.111/114/132. v1 targets the latest 1.26 line; multi-version hook support
   comes later.
 
+## Update distribution
+
+Primary update delivery uses Cloudflare Workers Static Assets at
+`https://cdn.mcsmash.net` (public launcher-only builds):
+
+```text
+/launcher/channels/stable.json
+/launcher/channels/beta.json
+/launcher/releases/<version>/launcher.exe
+```
+
+Channel manifests contain `version`, `url`, `sha256`, `size`, `notes`, and
+`published_at`. Versioned release URLs are immutable and cached long-term while
+channel manifests use short cache TTLs. `_headers` also sets CORS for channel
+manifests so the WebView UI can fetch them.
+
+GitHub Releases remains a temporary fallback: the launcher tries the CDN
+manifest first and falls back to the GitHub Releases API if the CDN request
+fails or returns an invalid manifest. GitHub release assets expose SHA-256
+`digest` values, which are used for the same download verification. Remove the
+fallback once CDN updates are confirmed reliable.
+
+Publishing is handled by `.github/workflows/release.yml` on version tag pushes
+(`1.0.0-rc.2` or `v1.0.0-rc.2`):
+
+1. Build the public launcher with `build.ps1`.
+2. Generate `update-dist/` with `scripts/prepare-update-dist.mjs` (the current
+   release plus recent historical releases and channel manifests).
+3. Deploy with `wrangler deploy` (`wrangler.jsonc`, project
+   `cursorproject`, custom domain `cdn.mcsmash.net`).
+4. Create or update the GitHub Release with `launcher.exe` and the manual-install
+   zip.
+
+Required repository secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts edit and
+Workers Routes edit for the `mcsmash.net` zone) and `CLOUDFLARE_ACCOUNT_ID`.
+The `mcsmash.net` zone must be active in Cloudflare before deployment.
+
 ## Security
 
 - Mod DLLs are arbitrary native code; there is no sandbox.
-- Current update flow downloads an exe from GitHub Releases without hash
-  verification. Add SHA256 verification before production release.
+- Updates use the Cloudflare Workers Static Assets manifest at
+  `https://cdn.mcsmash.net/launcher/channels/<channel>.json` first, with the
+  GitHub Releases API as a temporary fallback. Downloads from the CDN or GitHub
+  are verified against the manifest SHA-256 digest and size before replacing the
+  executable, and download URLs are restricted to the CDN and GitHub hosts.
 - ZIP extraction currently uses Shell COM `CopyHere`, which is asynchronous and
   should be replaced with a deterministic zip library that rejects `..` paths.
 - Do not log tokens, emails, account identifiers, or local user paths.

@@ -6,7 +6,10 @@
 #include "discord/DiscordRPC.hpp"
 #include <windowsx.h>
 #include <dwmapi.h>
+#include <bcrypt.h>
 #include <nlohmann/json.hpp>
+#include <algorithm>
+#include <cctype>
 #include <iostream>
 #include <fstream>
 #include <filesystem>
@@ -58,6 +61,111 @@ DEFINE_WEBVIEW2_CALLBACK(MessageReceivedHandler, ICoreWebView2WebMessageReceived
     (ICoreWebView2* sender, ICoreWebView2WebMessageReceivedEventArgs* args), (sender, args))
 
 namespace cursor {
+
+namespace {
+
+std::string toLowerAscii(std::string value) {
+    std::transform(value.begin(), value.end(), value.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return value;
+}
+
+bool normalizeSha256Hex(const std::string& input, std::string& outHex) {
+    std::string value = input;
+    if (value.rfind("sha256:", 0) == 0) {
+        value = value.substr(7);
+    }
+    if (value.size() != 64) {
+        return false;
+    }
+    for (unsigned char c : value) {
+        if (!std::isxdigit(c)) {
+            return false;
+        }
+    }
+    outHex = toLowerAscii(value);
+    return true;
+}
+
+bool isAllowedUpdateUrl(const std::string& url) {
+    const std::string httpsPrefix = "https://";
+    if (url.rfind(httpsPrefix, 0) != 0) {
+        return false;
+    }
+    const size_t hostStart = httpsPrefix.size();
+    const size_t hostEnd = url.find_first_of("/:?#", hostStart);
+    std::string host = url.substr(hostStart, hostEnd == std::string::npos ? std::string::npos : hostEnd - hostStart);
+    host = toLowerAscii(host);
+    return host == "cdn.mcsmash.net" || host == "github.com";
+}
+
+bool computeFileSha256(const std::filesystem::path& path, std::string& outHex) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file.is_open()) {
+        return false;
+    }
+
+    BCRYPT_ALG_HANDLE alg = nullptr;
+    LONG status = BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0);
+    if (status < 0 || !alg) {
+        return false;
+    }
+
+    DWORD objectLength = 0;
+    DWORD hashLength = 0;
+    DWORD resultLength = 0;
+    if (status >= 0) {
+        status = BCryptGetProperty(alg, BCRYPT_OBJECT_LENGTH, reinterpret_cast<PUCHAR>(&objectLength), sizeof(objectLength), &resultLength, 0);
+    }
+    if (status >= 0) {
+        status = BCryptGetProperty(alg, BCRYPT_HASH_LENGTH, reinterpret_cast<PUCHAR>(&hashLength), sizeof(hashLength), &resultLength, 0);
+    }
+
+    std::vector<UCHAR> hashObject;
+    std::vector<UCHAR> hashBuffer;
+    BCRYPT_HASH_HANDLE hash = nullptr;
+    if (status >= 0) {
+        hashObject.resize(objectLength);
+        hashBuffer.resize(hashLength);
+        status = BCryptCreateHash(alg, &hash, hashObject.data(), objectLength, nullptr, 0, 0);
+    }
+
+    std::vector<char> buffer(64 * 1024);
+    while (status >= 0 && file) {
+        file.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+        const std::streamsize readBytes = file.gcount();
+        if (readBytes > 0) {
+            status = BCryptHashData(hash, reinterpret_cast<PUCHAR>(buffer.data()), static_cast<ULONG>(readBytes), 0);
+        }
+    }
+    if (status >= 0 && !file.eof()) {
+        status = -1;
+    }
+    if (status >= 0) {
+        status = BCryptFinishHash(hash, hashBuffer.data(), hashLength, 0);
+    }
+
+    if (hash) {
+        BCryptDestroyHash(hash);
+    }
+    BCryptCloseAlgorithmProvider(alg, 0);
+
+    if (status < 0) {
+        return false;
+    }
+
+    static const char hexDigits[] = "0123456789abcdef";
+    std::string hex;
+    hex.reserve(hashBuffer.size() * 2);
+    for (UCHAR byte : hashBuffer) {
+        hex.push_back(hexDigits[byte >> 4]);
+        hex.push_back(hexDigits[byte & 0x0F]);
+    }
+    outHex = std::move(hex);
+    return true;
+}
+
+} // namespace
 
 AppWindow::AppWindow(ProfileManager pm, ModImporter importer, DependencyResolver resolver, InjectionRunner runner)
     : m_profileManager(std::move(pm)), m_importer(std::move(importer)), m_resolver(std::move(resolver)), m_runner(std::move(runner)) {}
@@ -395,9 +503,29 @@ void AppWindow::handleWebMessage(const std::string& messageJson) {
         }
         else if (action == "triggerUpdate") {
             if (!m_isUpdating) {
-                std::string downloadUrl = msg.at("data").at("url").get<std::string>();
-                std::cout << "[System] Auto-update triggered. URL: " << downloadUrl << std::endl;
-                startUpdateDownload(downloadUrl);
+                try {
+                    const auto& data = msg.at("data");
+                    std::string downloadUrl = data.at("url").get<std::string>();
+                    std::string expectedSha256;
+                    if (!normalizeSha256Hex(data.at("sha256").get<std::string>(), expectedSha256)) {
+                        throw std::runtime_error("Invalid or missing update SHA-256 digest.");
+                    }
+                    uint64_t expectedSize = 0;
+                    if (data.contains("size") && data.at("size").is_number()) {
+                        const long long size = data.at("size").get<long long>();
+                        if (size > 0) {
+                            expectedSize = static_cast<uint64_t>(size);
+                        }
+                    }
+                    if (!isAllowedUpdateUrl(downloadUrl)) {
+                        throw std::runtime_error("Update download URL is not from an allowed host.");
+                    }
+                    std::cout << "[System] Auto-update triggered. URL: " << downloadUrl << std::endl;
+                    startUpdateDownload(downloadUrl, expectedSha256, expectedSize);
+                } catch (const std::exception& e) {
+                    std::cerr << "[System] Rejected update request: " << e.what() << std::endl;
+                    postEventToUI("updateStatus", "{\"status\": \"failed\"}");
+                }
             }
         }
         else if (action == "getProfiles") {
@@ -707,16 +835,17 @@ void AppWindow::syncProfilesToUI() const {
     }
 }
 
-void AppWindow::startUpdateDownload(const std::string& downloadUrl) {
+void AppWindow::startUpdateDownload(const std::string& downloadUrl, const std::string& expectedSha256, uint64_t expectedSize) {
     m_isUpdating = true;
     postEventToUI("updateStatus", "{\"status\": \"downloading\"}");
 
-    std::thread([this, downloadUrl]() {
+    std::thread([this, downloadUrl, expectedSha256, expectedSize]() {
+        std::filesystem::path newExePath;
         try {
             // Resolve absolute path to AppData/Local/mcsmash-network/Cursor/Launcher
             std::filesystem::path rootPath = m_profileManager.getProfilePath("Default").parent_path().parent_path();
             std::filesystem::path launcherFolder = rootPath / "Launcher";
-            std::filesystem::path newExePath = launcherFolder / "launcher.new";
+            newExePath = launcherFolder / "launcher.new";
 
             // If we are in dev mode, newExePath will be next to the current exe
             wchar_t modulePath[MAX_PATH];
@@ -742,21 +871,49 @@ void AppWindow::startUpdateDownload(const std::string& downloadUrl) {
 
             // Download file synchronously in this background thread
             HRESULT hr = URLDownloadToFileW(nullptr, wUrl.c_str(), wDest.c_str(), 0, nullptr);
-            if (SUCCEEDED(hr)) {
-                std::cout << "[System] Downloaded update binary successfully to " << newExePath.string() << std::endl;
-                postEventToUI("updateStatus", "{\"status\": \"applying\"}");
-                
-                // Introduce small delay to ensure UI states render correctly
-                std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-                
-                finalizeAndRestart(newExePath);
-            } else {
+            if (FAILED(hr)) {
                 std::cerr << "[System] Failed to download update binary. HRESULT: " << std::hex << hr << std::endl;
                 m_isUpdating = false;
                 postEventToUI("updateStatus", "{\"status\": \"failed\"}");
+                return;
             }
+
+            if (!std::filesystem::exists(newExePath)) {
+                throw std::runtime_error("Downloaded update binary was not created.");
+            }
+
+            const uint64_t actualSize = std::filesystem::file_size(newExePath);
+            if (expectedSize > 0 && actualSize != expectedSize) {
+                throw std::runtime_error("Downloaded update size mismatch (expected " +
+                                         std::to_string(expectedSize) + " bytes, got " +
+                                         std::to_string(actualSize) + " bytes).");
+            }
+
+            std::string actualSha256;
+            if (!computeFileSha256(newExePath, actualSha256)) {
+                throw std::runtime_error("Failed to compute SHA-256 of downloaded update.");
+            }
+            if (actualSha256 != expectedSha256) {
+                throw std::runtime_error("Downloaded update SHA-256 mismatch.");
+            }
+
+            std::cout << "[System] Downloaded and verified update binary (SHA-256: " << actualSha256 << ")" << std::endl;
+            postEventToUI("updateStatus", "{\"status\": \"applying\"}");
+
+            // Introduce small delay to ensure UI states render correctly
+            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+
+            finalizeAndRestart(newExePath);
         } catch (const std::exception& e) {
-            std::cerr << "[System] Exception in update download thread: " << e.what() << std::endl;
+            std::cerr << "[System] Update verification failed: " << e.what() << std::endl;
+            if (!newExePath.empty()) {
+                try {
+                    if (std::filesystem::exists(newExePath)) {
+                        std::filesystem::remove(newExePath);
+                    }
+                } catch (...) {
+                }
+            }
             m_isUpdating = false;
             postEventToUI("updateStatus", "{\"status\": \"failed\"}");
         }

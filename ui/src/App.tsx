@@ -48,6 +48,14 @@ export interface MinecraftVersion {
   version: string;
 }
 
+export interface UpdateManifest {
+  version: string;
+  url: string;
+  sha256: string;
+  size?: number;
+  notes: string;
+}
+
 export default function App() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'launcher' | 'profiles' | 'settings' | 'about'>('launcher');
@@ -93,7 +101,7 @@ export default function App() {
   const [appVersion, setAppVersion] = useState<string>('Loading...');
   const [isCheckingUpdate, setIsCheckingUpdate] = useState<boolean>(false);
   const [updateStatusText, setUpdateStatusText] = useState<string>('');
-  const [updatePayload, setUpdatePayload] = useState<{ version: string; url: string; notes: string } | null>(null);
+  const [updatePayload, setUpdatePayload] = useState<UpdateManifest | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState<boolean>(false);
   const [updateProcessStatus, setUpdateProcessStatus] = useState<'idle' | 'downloading' | 'applying' | 'failed'>('idle');
 
@@ -170,6 +178,92 @@ export default function App() {
     return comparePrerelease(ver1.prerelease!, ver2.prerelease!);
   };
 
+  const UPDATE_CDN_BASE = 'https://cdn.mcsmash.net/launcher';
+  const GITHUB_RELEASES_API = 'https://api.github.com/repos/Valcyle/Cursor-Launcher/releases';
+  const UPDATE_FETCH_TIMEOUT_MS = 5000;
+
+  const fetchWithTimeout = async (url: string, timeoutMs: number): Promise<Response> => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { signal: controller.signal, cache: 'no-store' });
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+
+  const normalizeSha256 = (value: unknown): string => {
+    if (typeof value !== 'string') return '';
+    const hex = value.toLowerCase().replace(/^sha256:/, '');
+    return /^[0-9a-f]{64}$/.test(hex) ? hex : '';
+  };
+
+  const parseUpdateManifest = (raw: any): UpdateManifest => {
+    if (!raw || typeof raw !== 'object') throw new Error('Invalid manifest payload');
+    if (typeof raw.version !== 'string' || raw.version.trim() === '') throw new Error('Manifest is missing version');
+    if (typeof raw.url !== 'string' || !raw.url.startsWith('https://')) throw new Error('Manifest URL must use HTTPS');
+    const sha256 = normalizeSha256(raw.sha256);
+    if (!sha256) throw new Error('Manifest is missing a valid SHA-256 digest');
+    const size = typeof raw.size === 'number' && raw.size > 0 ? raw.size : undefined;
+    return {
+      version: raw.version.trim().replace(/^v/i, ''),
+      url: raw.url,
+      sha256,
+      size,
+      notes: typeof raw.notes === 'string' && raw.notes.trim() !== '' ? raw.notes : 'No release notes provided.'
+    };
+  };
+
+  const fetchCdnManifest = async (channel: 'stable' | 'beta'): Promise<UpdateManifest> => {
+    const res = await fetchWithTimeout(`${UPDATE_CDN_BASE}/channels/${channel}.json`, UPDATE_FETCH_TIMEOUT_MS);
+    if (!res.ok) throw new Error(`CDN manifest request failed (${res.status})`);
+    return parseUpdateManifest(await res.json());
+  };
+
+  const fetchGithubManifest = async (channel: 'stable' | 'beta'): Promise<UpdateManifest> => {
+    const url = channel === 'stable'
+      ? `${GITHUB_RELEASES_API}/latest`
+      : GITHUB_RELEASES_API;
+    const res = await fetchWithTimeout(url, UPDATE_FETCH_TIMEOUT_MS);
+    if (!res.ok) throw new Error('GitHub API request failed');
+
+    let latestRelease: any;
+    if (channel === 'stable') {
+      latestRelease = await res.json();
+    } else {
+      const releases = await res.json();
+      if (!Array.isArray(releases) || releases.length === 0) {
+        throw new Error('No releases found');
+      }
+      // Pick the highest SemVer release instead of assuming API order.
+      latestRelease = releases.reduce((best: any, release: any) => {
+        if (!release || !release.tag_name) return best;
+        if (!best) return release;
+        return compareSemVer(release.tag_name, best.tag_name) > 0 ? release : best;
+      }, null);
+      if (!latestRelease) {
+        throw new Error('No releases found');
+      }
+    }
+
+    const exeAsset = latestRelease.assets?.find((a: any) => typeof a?.name === 'string' && a.name.toLowerCase().endsWith('.exe'));
+    if (!exeAsset || typeof exeAsset.browser_download_url !== 'string') {
+      throw new Error('No executable asset found in GitHub release');
+    }
+    const sha256 = normalizeSha256(exeAsset.digest);
+    if (!sha256) {
+      throw new Error('GitHub release asset is missing a SHA-256 digest');
+    }
+
+    return parseUpdateManifest({
+      version: latestRelease.tag_name,
+      url: exeAsset.browser_download_url,
+      sha256,
+      size: exeAsset.size,
+      notes: latestRelease.body
+    });
+  };
+
   //never change this code unless it really needs to be changed (It is auto update system which is so important)
   const checkUpdates = async (currentVer: string, manual: boolean) => {
     if (isCheckingUpdate) return;
@@ -177,48 +271,20 @@ export default function App() {
     setUpdateStatusText('Checking for updates...');
 
     try {
-      const channel = localStorage.getItem('updateChannel') || 'stable';
-      let url = 'https://api.github.com/repos/Valcyle/Cursor-Launcher/releases';
-      if (channel === 'stable') {
-        url = 'https://api.github.com/repos/Valcyle/Cursor-Launcher/releases/latest';
+      const channel = (localStorage.getItem('updateChannel') === 'beta' ? 'beta' : 'stable') as 'stable' | 'beta';
+      let manifest: UpdateManifest;
+      try {
+        manifest = await fetchCdnManifest(channel);
+      } catch (cdnError) {
+        console.warn('[Updater] CDN manifest unavailable; falling back to GitHub Releases.', cdnError);
+        manifest = await fetchGithubManifest(channel);
       }
 
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('GitHub API request failed');
+      const hasUpdate = compareSemVer(currentVer, manifest.version) < 0;
 
-      let latestRelease;
-      if (channel === 'stable') {
-        latestRelease = await res.json();
-      } else {
-        const releases = await res.json();
-        if (!Array.isArray(releases) || releases.length === 0) {
-          throw new Error('No releases found');
-        }
-        // Pick the highest SemVer release instead of assuming API order.
-        latestRelease = releases.reduce((best: any, release: any) => {
-          if (!release || !release.tag_name) return best;
-          if (!best) return release;
-          return compareSemVer(release.tag_name, best.tag_name) > 0 ? release : best;
-        }, null);
-        if (!latestRelease) {
-          throw new Error('No releases found');
-        }
-      }
-
-      const remoteVersion = latestRelease.tag_name;
-      const hasUpdate = compareSemVer(currentVer, remoteVersion) < 0;
-
-      // Find the exe asset
-      const exeAsset = latestRelease.assets?.find((a: any) => a.name.endsWith('.exe'));
-      const downloadUrl = exeAsset ? exeAsset.browser_download_url : null;
-
-      if (hasUpdate && downloadUrl) {
-        setUpdatePayload({
-          version: remoteVersion,
-          url: downloadUrl,
-          notes: latestRelease.body || 'No release notes provided.'
-        });
-        setUpdateStatusText(`New update available: ${remoteVersion}`);
+      if (hasUpdate) {
+        setUpdatePayload(manifest);
+        setUpdateStatusText(`New update available: ${manifest.version}`);
         setShowUpdateModal(true);
       } else {
         setUpdateStatusText('Cursor Launcher is up to date.');
@@ -637,7 +703,14 @@ export default function App() {
             <Button
               onClick={() => {
                 setShowUpdateModal(false);
-                sendMessageToHost({ action: 'triggerUpdate', data: { url: updatePayload.url } });
+                sendMessageToHost({
+                  action: 'triggerUpdate',
+                  data: {
+                    url: updatePayload.url,
+                    sha256: updatePayload.sha256,
+                    size: updatePayload.size
+                  }
+                });
               }}
               variant="primary"
               colors={colors}
