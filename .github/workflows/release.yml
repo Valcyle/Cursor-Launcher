@@ -93,7 +93,7 @@ jobs:
           gh release view $tag --json url *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $exe $zip --clobber
-            $editArgs = @("release", "edit", $tag, "--title", "Cursor Launcher $version", "--notes-file", $notesFile)
+            $editArgs = @("release", "edit", $tag, "--title", "Release $version", "--notes-file", $notesFile)
             if ($version.Contains("-")) {
               $editArgs += "--prerelease=true"
             } else {
@@ -101,7 +101,7 @@ jobs:
             }
             gh @editArgs
           } else {
-            $releaseArgs = @("release", "create", $tag, $exe, $zip, "--title", "Cursor Launcher $version", "--notes-file", $notesFile)
+            $releaseArgs = @("release", "create", $tag, $exe, $zip, "--title", "Release $version", "--notes-file", $notesFile)
             if ($version.Contains("-")) { $releaseArgs += "--prerelease" }
             gh @releaseArgs
           }
